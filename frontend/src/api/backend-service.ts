@@ -1,6 +1,13 @@
 import { request } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
+import type {
+  ActionResult,
+  AllocationInfo,
+  EligibilityInfo,
+  EntryRow,
+  OverviewResult,
+  PageResult,
+} from '@/data/types'
 
 export { moduleMeta }
 
@@ -29,11 +36,33 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  values: Record<string, string> = {},
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, values }),
   })
+  return await response.json()
+}
+
+/** 本罐交给调配的累计上限、已领用量与余量。 */
+export async function loadAllocation(id: number): Promise<AllocationInfo> {
+  const response = await request(`/api/concentrate/${id}/allocation`)
+  if (!response.ok) throw new Error('可调配重量读取失败')
+  return await response.json()
+}
+
+/** 配方此刻的真实领用资格，只查不扣。 */
+export async function loadEligibility(id: number): Promise<EligibilityInfo> {
+  const response = await request(`/api/blending_honey/${id}/eligibility`)
+  if (!response.ok) throw new Error('领用资格读取失败')
+  return await response.json()
+}
+
+/** 配方已扣量、待领量回查。 */
+export async function loadFormula(id: number): Promise<Record<string, unknown>> {
+  const response = await request(`/api/blending_honey/${id}/formula`)
+  if (!response.ok) throw new Error('配方领用数据读取失败')
   return await response.json()
 }
 

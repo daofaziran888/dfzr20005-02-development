@@ -74,13 +74,24 @@ class BaseModuleService:
         rows.append(entry)
         return entry, []
 
-    def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
+    def prepare_action_values(self, entry: dict[str, Any], values: dict[str, Any]) -> tuple[bool, str]:
+        """子类可覆写此方法，把动作载荷里的数值先落到记录上再做校验。"""
+        return True, ""
+
+    def run_action(
+        self, entry_id: int, action: str, values: dict[str, Any] | None = None,
+    ) -> tuple[dict[str, Any] | None, str]:
         entry = store.find(self.MODULE, entry_id)
         if entry is None:
             return None, f"{self.ENTITY} {entry_id} 不存在或已归档"
         target = self.ACTION_RULES.get(action)
         if target is None:
             return None, f"动作「{action}」不属于{self.MODULE}可执行范围"
+
+        if values:
+            ok, msg = self.prepare_action_values(entry, values)
+            if not ok:
+                return None, msg
 
         ok, msg = self.validate_action(entry, action)
         if not ok:
